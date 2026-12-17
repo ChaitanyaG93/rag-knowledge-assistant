@@ -27,7 +27,24 @@ Ask    ──► embed question ──► cosine similarity vs. your chunks ─�
 ```
 
 The code for each step lives in `server/src/services/`:
+
 `extract.js` · `chunker.js` · `llm.js` (embeddings + chat) · `retrieval.js` (vector + BM25 ranking) · `rag.js` (pipeline).
+## Architecture
+
+```
+Browser                                Supabase
+───────                                ────────
+PDF/notice ──► extract text ─┐
+ (OCR fallback)              ├─► chunk ──► embed (MiniLM-L6) ──► documents + passages
+                             │                                     │
+Question ──► embed ──────────┴────────────► match_passages() ◄─────┘
+                                              │
+                            top passages ──► grounded answer + numbered citations
+```
+
+- Embeddings are computed locally; no text or keys leave the browser except the resulting vectors, which are stored in Supabase.
+- Retrieval runs through a Postgres function (`match_passages`) using pgvector cosine distance with an IVFFlat index.
+- Row Level Security is enabled on every table; the app is single-tenant (no sign-in), so policies allow shared access via the anon key.
 
 ## Quick start
 
